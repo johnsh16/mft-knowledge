@@ -11,6 +11,7 @@ what the topic means on a Cerberus FTP Server.
 | [FTP](guides/ftp-rfc959.md) | [HTML](guides/ftp-rfc959.html) | RFC 959: two connections, active and passive mode, transfer types, FTPS |
 | [SSH](guides/ssh.md) | [HTML](guides/ssh.html) | RFCs 4250 to 4254: host keys, login, channels, algorithms |
 | [SFTP](guides/sftp.md) | [HTML](guides/sftp.html) | File transfer inside SSH. It has no RFC, so the guide follows the expired drafts |
+| [FTP and SFTP compared](guides/ftp-vs-sftp.md) | [HTML](guides/ftp-vs-sftp.html) | What differs, FTPS included: ports, encryption, text conversion, errors, speed, and moving from one to the other |
 | [HTTP](guides/http.md) | [HTML](guides/http.html) | RFCs 9110 to 9114: requests, status codes, caching, HTTP/1.1 to HTTP/3 |
 | [Windows calls](guides/windows-calls.md) | [HTML](guides/windows-calls.html) | How a transfer server uses Windows: opening, locking, renaming and finding files, sockets, accounts, Process Monitor |
 | [Document encoding](guides/document-encoding.md) | [HTML](guides/document-encoding.html) | ASCII to UTF-8, EBCDIC and CCSIDs on IBM i, and fixing garbled files |
