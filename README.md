@@ -12,7 +12,7 @@ what the topic means on a Cerberus FTP Server.
 | [SSH](guides/ssh.md) | RFCs 4250 to 4254: host keys, login, channels, algorithms |
 | [SFTP](guides/sftp.md) | File transfer inside SSH. It has no RFC, so the guide follows the expired drafts |
 | [HTTP](guides/http.md) | RFCs 9110 to 9114: requests, status codes, caching, HTTP/1.1 to HTTP/3 |
-| [Document encoding](guides/encoding.md) | ASCII to UTF-8, EBCDIC and CCSIDs on IBM i, and fixing garbled files |
+| [Document encoding](guides/document-encoding.md) | ASCII to UTF-8, EBCDIC and CCSIDs on IBM i, and fixing garbled files |
 
 Read SSH before SFTP, because SFTP runs inside it. The others stand alone.
 
