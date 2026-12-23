@@ -19,6 +19,7 @@ GUIDES = Path(__file__).resolve().parent / "guides"
 # The colour of each guide's page: one for light screens, one for dark. Others get the default.
 DEFAULT_ACCENT = ("#1a5fb4", "#8abaff")
 ACCENTS = {
+    "mft-overview": ("#765700", "#e2c25c"),
     "ftp-rfc959": ("#9a4a00", "#f5b272"),
     "ssh": ("#5b3fa8", "#bda8f5"),
     "sftp": ("#0b6e69", "#6fd0c8"),
