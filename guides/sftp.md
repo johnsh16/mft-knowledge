@@ -1,8 +1,19 @@
 # SFTP: how the protocol works
 
-22 December 2026
+22 December 2026, updated 23 December 2026. About 15 minutes to read.
 
-**SFTP has no RFC.** It exists only as expired IETF drafts, and most software follows a draft from 2001. The protocol itself is simple: a client sends numbered requests such as open, write and close, and the server answers each one, all inside a single SSH connection. Reading time is about 15 minutes.
+> **TL;DR**
+>
+> SFTP is simple: a client sends numbered requests such as open, write and close, and the server answers each one, all inside a single SSH connection. **It has no RFC.** Most software follows an expired draft from 2001.
+>
+> - **MFT:** SFTP is the usual choice for automated exchange with partners. This guide explains the three things that go wrong most: half-finished files, the vague “Failure” message, and slow transfers over distance.
+> - **IBM i:** SFTP there is [binary only and starts in the IFS](https://www.ibm.com/support/pages/ftp-ssl-versus-sftp), though a path can reach libraries. The same page warns that a batch job does not get the SFTP result back, so it must check that the file arrived.
+> - **Db2:** SFTP cannot read a table as text. Export it to a UTF-8 file with `CPYTOIMPF`, then send the file. [The encoding guide](document-encoding.md#sending-from-ibm-i) has the command.
+> - **DataPower:** It can receive files as an SFTP server, or collect them with an [SFTP poller](https://www.ibm.com/docs/en/SS9H2Y_10.6.x/commands/sftppollerhandlercommands.html), which renames a file while working on it. Keep the polled folder small: IBM describes [a poller that stopped collecting](https://www.ibm.com/support/pages/sftp-poller-frontside-handler-does-not-pick-files-directory) when the listing grew past 4 MB, at around 50,000 files.
+
+![On IBM i, CPYTOIMPF exports a Db2 table to a UTF-8 file in the IFS. SFTP carries it unchanged to a DataPower SFTP poller, which lists the folder, matches names, renames the file in progress, processes it, then deletes or renames it.](images/sftp-ibm-path.png)
+
+*A table’s journey from Db2 to DataPower*
 
 ## What SFTP is, and why it has no RFC
 
@@ -177,6 +188,10 @@ There are three ways round it. The client can delete the old file first, which l
 ### When a connection drops
 
 SFTP has no message that says “the whole file was sent”. A dropped connection leaves whatever had been written so far. The server knows the connection ended without a `CLOSE`, but another program looking at the folder sees only a file.
+
+![Uploading straight to report.csv leaves an incomplete file visible under its final name from OPEN until CLOSE. Uploading to report.csv.part shows report.csv only after the rename, when it is complete.](images/sftp-partial-file.png)
+
+*When a file is safe to pick up*
 
 The same habits that protect FTP uploads work here:
 

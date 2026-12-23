@@ -1,8 +1,19 @@
 # SSH: how the RFCs fit together
 
-22 December 2026
+22 December 2026, updated 23 December 2026. About 15 minutes to read.
 
-SSH builds one encrypted connection, proves who is at each end, and then carries several independent conversations inside it. SFTP is one of those conversations, so most SFTP connection and login problems are really SSH problems. Reading time is about 15 minutes.
+> **TL;DR**
+>
+> SSH builds one encrypted connection, proves who is at each end, and then carries several independent conversations inside it. SFTP is one of those conversations.
+>
+> - **MFT:** Most SFTP connection and login problems are really SSH problems. Knowing the order of the steps tells you which side to look at, and which key to ask for, before anyone changes a setting.
+> - **IBM i:** SFTP and SSH come from the OpenSSH product, 5733-SC1. Key logins depend on [the user’s home directory and its permissions](https://www.ibm.com/support/pages/configuring-ibm-i-sshd-server-use-public-key-authentication). System updates matter too: [the July 2019 fixes moved OpenSSH from 6.9 to 8.0](https://ibm.com/support/pages/issues-after-applying-openssh-ptfs-ibm-i), which could stop older clients and servers from connecting.
+> - **Db2:** Nothing in SSH is specific to Db2. A table is exported to a file first, and SSH protects that file on the way.
+> - **DataPower:** When DataPower is the client, an [SSH client profile](https://www.ibm.com/docs/en/SS9H2Y_10.5.x/admin/sshclientprofile_creating.html) holds the choices described here: key or password, the algorithm lists, known hosts, and whether an unknown host key is refused.
+
+![DataPower, as the client, holds the user private key and a list of known host public keys. IBM i, as the server, holds the user public key in authorized_keys and its own host private key. The user key proves the user and the host key proves the server.](images/ssh-ibm-keys.png)
+
+*Which key belongs on which system*
 
 ## What SSH is
 
@@ -239,14 +250,9 @@ Before switching off an old algorithm, find out which clients still use it. Remo
 
 The stage at which a connection fails says most about the cause:
 
-| Stage | Symptom | Likely cause |
-| --- | --- | --- |
-| TCP | Timeout or connection refused | Firewall, wrong port, or service stopped |
-| Version exchange | Closes at once, before any prompt | Address blocked, connection limit reached, or not an SSH server |
-| Algorithm choice | “No matching key exchange method” or similar | One side offers only algorithms the other has switched off |
-| Host key | “Host identification has changed” | Key replaced, or connection intercepted |
-| Login | “Permission denied” | Wrong user, wrong key, or a second method still required |
-| Channel | Login works, then SFTP fails to start | SFTP not allowed for the user, or the server has no such subsystem |
+![TCP: a timeout or refusal points to the firewall, the port or a stopped service. Greeting: closing at once points to a blocked address, a connection limit, or something that is not an SSH server. Algorithms: no matching method means one side switched off what the other has. Host key: a changed identification means the key was replaced or the connection intercepted. Login: permission denied means a wrong user or key, or a second step still required. Channel: SFTP not starting means it is not allowed for this user, or the server does not offer it.](images/ssh-failure-ladder.png)
+
+*The six stages of a connection, and what a failure at each one means*
 
 The OpenSSH client shows every stage. Running `sftp -v user@host` prints each step as it happens, and `-vvv` adds the full algorithm lists. Ask a client for that output before guessing.
 

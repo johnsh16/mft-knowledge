@@ -1,8 +1,9 @@
 # MFT knowledge
 
 Short guides to the protocols and ideas behind managed file transfer (MFT). Each one takes
-about 15 minutes to read, has diagrams, and lists its sources. The protocol guides end with
-what the topic means on a Cerberus FTP Server.
+about 15 minutes to read, has diagrams, and lists its sources. Each opens with a TL;DR: why the
+topic is worth learning for MFT, and where it touches IBM i, Db2 and IBM DataPower. The protocol
+guides end with what the topic means on a Cerberus FTP Server.
 
 ## Guides
 
@@ -25,11 +26,13 @@ and open it. Each page is complete in one file, images included.
 ## Adding a guide
 
 1. Put the text in `guides/`, in a file named after the topic, such as `guides/ssh.md`.
-2. Put its images in `guides/images/`, with the topic at the start of each name, such as
+2. Open it with a TL;DR, as a quotation in the same form as the other guides: the point of the
+   topic, then a line each for MFT, IBM i, Db2 and DataPower. Say so if one does not apply.
+3. Put its images in `guides/images/`, with the topic at the start of each name, such as
    `ssh-layers.png`.
-3. Build the HTML version with the commands below. Do the same after changing a guide. Edit
+4. Build the HTML version with the commands below. Do the same after changing a guide. Edit
    only the Markdown, because the next build replaces the HTML.
-4. Add a row to the table above.
+5. Add a row to the table above.
 
 ```
 pip install markdown==3.11.4

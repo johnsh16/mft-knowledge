@@ -1,8 +1,19 @@
 # Windows calls: what a file transfer asks of the operating system
 
-22 December 2026
+22 December 2026, updated 23 December 2026. About 15 minutes to read.
 
-A file transfer server never touches a disk or a network card itself. It asks Windows, one small request at a time: open this file, write these bytes, rename it, accept that connection. Most odd transfer faults, such as “the file is in use” or a half-copied file, are the answer to one of those requests. Reading time is about 15 minutes.
+> **TL;DR**
+>
+> A file transfer server never touches a disk or a network card itself. It asks Windows, one small request at a time: open this file, write these bytes, rename it, accept that connection. Most odd transfer faults are the answer to one of those requests.
+>
+> - **MFT:** “The file is in use”, half-copied files and jobs that miss a file all start here. The numbers Windows returns, such as 5 and 32, tell you whether to fix a permission or simply wait.
+> - **IBM i:** The calls are Windows only, but the problems are not. IBM i [locks objects](https://www.ibm.com/support/pages/lock-enforcement-rules) in the same spirit, and reports [`CPFA030`, object already in use](https://www.ibm.com/support/pages/how-determine-what-job-locking-file-message-cpfa030-rc1-object-already-use). Its files can also appear as a Windows share through [IBM i NetServer](https://www.ibm.com/support/pages/netserver-best-practices), and then every rule for network shares applies.
+> - **Db2:** Db2 locks single records as well as whole tables, much like locks on part of a file. Export a busy table to a file and transfer the file.
+> - **DataPower:** DataPower is not a Windows system and makes none of these calls. Its file pollers use the same trick as a safe upload, though: they [rename a file to claim it](https://www.ibm.com/docs/en/SS9H2Y_10.6.x/commands/sftppollerhandlercommands.html).
+
+![Windows share modes match IBM i lock states. Windows error 32 matches message CPFA030. Resource Monitor matches the WRKOBJLCK command. Your own retry matches the WAITFILE and WAITRCD settings on a file.](images/windows-calls-ibmi.png)
+
+*Locking on Windows and IBM i, side by side*
 
 ## What an OS call is
 
@@ -90,13 +101,11 @@ A program can also lock a range of bytes with [`LockFileEx`](https://learn.micro
 
 ## Writing, and when data is safe
 
-`WriteFile` hands bytes to Windows, and normally returns before they reach the disk. They sit in memory, in the [system file cache](https://learn.microsoft.com/en-us/windows/win32/fileio/file-caching), and Windows writes them out in the background. This makes small writes fast. It also gives “written” three meanings:
+`WriteFile` hands bytes to Windows, and normally returns before they reach the disk. They sit in memory, in the [system file cache](https://learn.microsoft.com/en-us/windows/win32/fileio/file-caching), and Windows writes them out in the background. This makes small writes fast. It also gives “written” three meanings. [`FlushFileBuffers`](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-flushfilebuffers) is the call that asks for the last one.
 
-| Point reached | Survives the program crashing | Survives a power cut |
-| --- | --- | --- |
-| `WriteFile` succeeded | Yes, but the file may be incomplete | Not certain |
-| `CloseHandle` succeeded | Yes | Not certain |
-| [`FlushFileBuffers`](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-flushfilebuffers) succeeded | Yes | Yes, if the disk honours the request |
+![After WriteFile succeeds, the data survives a program crash but may be incomplete, and a power cut may lose it. After CloseHandle succeeds it survives a crash, but a power cut may still lose it. After FlushFileBuffers succeeds it survives both, if the disk honours the request.](images/windows-calls-safe.png)
+
+*What each success protects against*
 
 Closing a file does not force it to disk. That matters in one case: a server confirms an upload, the client deletes its copy, and the power fails seconds later. A program that needs certainty flushes before it confirms, or opens the file with `FILE_FLAG_WRITE_THROUGH`. Flushing after every write is slow, so it belongs once, at the end.
 

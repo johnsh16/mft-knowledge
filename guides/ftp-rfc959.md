@@ -1,8 +1,19 @@
 # RFC 959: how FTP works
 
-22 December 2026
+22 December 2026, updated 23 December 2026. About 15 minutes to read.
 
-RFC 959 defines FTP: a text conversation on one connection that arranges file transfers on another. Most FTP problems, from hanging listings to corrupted files, come from that split or from the settings agreed before a transfer. Reading time is about 15 minutes.
+> **TL;DR**
+>
+> FTP is a text conversation on one connection that arranges file transfers on another. Most FTP problems, from hanging listings to corrupted files, come from that split or from the settings agreed before a transfer.
+>
+> - **MFT:** FTP is the oldest protocol an MFT server still has to speak. Its ideas, such as passive ports, text or binary, and “retry on 4, alert on 5”, explain most FTP and FTPS faults you will be asked about.
+> - **IBM i:** The FTP server and client are [part of the base system](https://www.ibm.com/support/pages/ftp-ssl-versus-sftp), and they can convert EBCDIC text as it travels. A save file is the opposite case: it [must go in binary, into a save file that already exists](https://www.ibm.com/support/pages/transferring-savf-one-ibm-i-another-ibm-i-using-ftp).
+> - **Db2:** FTP on IBM i can read a table straight from its library. That works for text columns. Packed numbers are damaged by a text conversion, so [export those tables first](document-encoding.md#numbers-are-not-text).
+> - **DataPower:** Its FTP server handler has [the same settings this guide explains](https://www.ibm.com/docs/en/SS9H2Y_10.6.x/commands/ftpserverhandlercommands.html): a passive port range, the address given to clients, and whether TLS is required.
+
+![Text in a Db2 table goes with TYPE A and arrives readable. A save file goes with TYPE I into a save file created beforehand. A table with packed numbers is exported with CPYTOIMPF first.](images/ftp-ibmi-types.png)
+
+*Choosing the FTP type for three kinds of IBM i data*
 
 ## What RFC 959 is
 
@@ -138,13 +149,9 @@ Every reply starts with three digits and then text. The digits are for the progr
 
 The first digit says how things stand:
 
-| First digit | Meaning | What the client should do |
-| --- | --- | --- |
-| 1 | Started; another reply is coming | Wait |
-| 2 | Done | Send the next command |
-| 3 | Accepted, but more is needed | Send the next part, such as the password |
-| 4 | Failed for now | Retry the same command later |
-| 5 | Failed for good | Do not retry unchanged |
+![1xx means started, so wait. 2xx means done, so send the next command. 3xx means half way, so send the rest, such as the password. 4xx means failed for now, so retry the same command later. 5xx means failed for good, so raise an alert and do not retry unchanged.](images/ftp-reply-digits.png)
+
+*What to do for each first digit*
 
 The second digit says which area the reply is about: 0 for syntax, 1 for information, 2 for connections, 3 for login and 5 for the file system. So 425 can be read without a table: a temporary failure (4) about a connection (2).
 
