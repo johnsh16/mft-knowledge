@@ -26,6 +26,7 @@ ACCENTS = {
     "ftp-vs-sftp": ("#1a5fb4", "#8abaff"),
     "http": ("#23703a", "#83d198"),
     "windows-calls": ("#3a4f9e", "#a5b6f7"),
+    "scheduling-event-rules": ("#9b2f2a", "#f2a199"),
     "document-encoding": ("#a12a5e", "#f29bc1"),
 }
 

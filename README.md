@@ -16,6 +16,7 @@ guides end with what the topic means on a Cerberus FTP Server.
 | [FTP and SFTP compared](guides/ftp-vs-sftp.md) | [HTML](guides/ftp-vs-sftp.html) | What differs, FTPS included: ports, encryption, text conversion, errors, speed, and moving from one to the other |
 | [HTTP](guides/http.md) | [HTML](guides/http.html) | RFCs 9110 to 9114: requests, status codes, caching, HTTP/1.1 to HTTP/3 |
 | [Windows calls](guides/windows-calls.md) | [HTML](guides/windows-calls.html) | How a transfer server uses Windows: opening, locking, renaming and finding files, sockets, accounts, Process Monitor |
+| [Scheduling and event rules](guides/scheduling-event-rules.md) | [HTML](guides/scheduling-event-rules.html) | What starts a transfer: intervals, missed and late runs, clock changes, conditions and actions, folder scans, chains, and noticing a file that never came |
 | [Document encoding](guides/document-encoding.md) | [HTML](guides/document-encoding.html) | ASCII to UTF-8, EBCDIC and CCSIDs on IBM i, and fixing garbled files |
 
 Start with the overview if the subject is new. Read SSH before SFTP, because SFTP runs inside it. The others stand alone.

@@ -4,7 +4,7 @@
 
 > **TL;DR**
 >
-> Every file transfer has to answer the same six questions: can the two sides connect, is this the right server, who is the user, what was asked, is the file whole, and what do its bytes mean? Each guide here answers one or two of them.
+> Every file transfer has to answer the same six questions: can the two sides connect, is this the right server, who is the user, what was asked, is the file whole, and what do its bytes mean? Most of the guides here answer one or two of them. One more explains what starts the transfer in the first place.
 >
 > - **MFT:** Managed file transfer is the work of getting all six right every time, without a person watching. Once you know which question failed, you know which guide, which log and which team to go to.
 > - **IBM i:** It is often where a file starts or ends. It matters most for the last question, because its text is usually EBCDIC and most other systems expect UTF-8.
@@ -24,7 +24,7 @@ Two rules follow, and they explain most of this subject:
 1. **A fault shows up at its own layer or above it, never below.** If the login worked, stop looking at the firewall for the login. FTP is the one exception to remember, because [it opens a second connection](ftp-rfc959.md#two-connections-not-one) for every listing and file, and so asks question 1 again.
 2. **A success only speaks for its own layer.** The network can deliver every byte of a file that nobody can read.
 
-“Managed” is the part that software such as Cerberus adds around the stack: accounts, schedules, rules, logs and alerts. Those tools can only act on what the layers report, so it pays to know what the reports mean.
+“Managed” is the part that software such as Cerberus adds around the stack: accounts, schedules, rules, logs and alerts. The guide to [scheduling and event rules](scheduling-event-rules.md) covers the part that decides when a transfer starts and what follows it. Those tools can only act on what the layers report, so it pays to know what the reports mean.
 
 ## Follow one file
 
@@ -40,7 +40,7 @@ A nightly job sends an invoice table from an IBM i to a transfer server, and a p
 | B. Connect | The server was rebuilt, its host key changed, and the job stops | [Back up the host key](ssh.md#host-keys-is-this-the-right-server), and warn clients before changing it |
 | C. Send | The line drops half way | [Send to a temporary name](sftp.md#when-a-connection-drops) |
 | D. Save | Another program has the file open, and the rename fails | [A short retry](windows-calls.md#share-modes-are-not-permissions), because this kind of failure passes |
-| E. Notice | The scan picks up a file that is still arriving | [Skip temporary names](windows-calls.md#finding-new-files) in the scan |
+| E. Notice | The scan picks up a file that is still arriving | [Skip temporary names](windows-calls.md#finding-new-files) in the scan, and [move each file once it is handled](scheduling-event-rules.md#using-both-the-scan-and-the-rule) |
 | F. Collect | The partner’s script saves a login page as `invoices.csv` | [Check the status and the content type](http.md#headers-that-matter) |
 
 If the job had to use FTPS instead of SFTP, only B and C would change. That is the value of the stack: you can swap one layer and leave the rest alone. The catch is that [FTP can convert text on the way and SFTP does not](ftp-vs-sftp.md#what-happens-to-the-files-contents), so changing step C can break step A.
@@ -87,6 +87,8 @@ Two questions narrow it down before you open anything:
 - **Which protocol is it?** The same complaint has [different causes in FTP and SFTP](ftp-vs-sftp.md#reading-a-failure). The port usually settles it: 22 is SFTP, 21 or 990 is the FTP family, 443 is HTTPS.
 - **What was the last thing that worked?** The fault is in the next step up.
 
+If nothing ran at all, there is no layer to look at. No connection, no error and no file usually means that [the schedule or the rule never started](scheduling-event-rules.md#reading-a-failure).
+
 ## Where each system fits
 
 | System | Its place in the model |
@@ -108,14 +110,15 @@ If you are new to this, read in this order. Each guide takes about 15 minutes.
 3. [FTP and SFTP compared](ftp-vs-sftp.md). It fixes the first three in memory.
 4. [Document encoding](document-encoding.md). Read it earlier if you work with IBM i.
 5. [Windows calls](windows-calls.md). What happens after the bytes arrive.
-6. [HTTP](http.md). Browser transfers, APIs and gateways.
+6. [Scheduling and event rules](scheduling-event-rules.md). What starts each transfer, and what notices when none starts.
+7. [HTTP](http.md). Browser transfers, APIs and gateways.
 
 If you have only an hour, read SSH, SFTP and Document encoding, in that order.
 
 ### What the guides do not cover yet
 
-The model has room for more. These subjects belong to MFT and have no guide here: file encryption such as PGP, partner protocols such as AS2, scheduling and event rules, and audit and retention.
+The model has room for more. These subjects belong to MFT and have no guide here: file encryption such as PGP, partner protocols such as AS2, and audit and retention.
 
 ## Sources
 
-This overview adds no new research. Its facts come from the seven guides linked above, and each of them lists its own sources.
+This overview adds no new research. Its facts come from the eight guides linked above, and each of them lists its own sources.
