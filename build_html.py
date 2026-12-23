@@ -16,20 +16,43 @@ import markdown
 
 GUIDES = Path(__file__).resolve().parent / "guides"
 
+# The colour of each guide's page: one for light screens, one for dark. Others get the default.
+DEFAULT_ACCENT = ("#1a5fb4", "#8abaff")
+ACCENTS = {
+    "ftp-rfc959": ("#9a4a00", "#f5b272"),
+    "ssh": ("#5b3fa8", "#bda8f5"),
+    "sftp": ("#0b6e69", "#6fd0c8"),
+    "ftp-vs-sftp": ("#1a5fb4", "#8abaff"),
+    "http": ("#23703a", "#83d198"),
+    "windows-calls": ("#3a4f9e", "#a5b6f7"),
+    "document-encoding": ("#a12a5e", "#f29bc1"),
+}
+
 STYLE = """
 :root { color-scheme: light dark; --page: #ffffff; --text: #1f2933; --soft: #5b6875;
-  --line: #d9dfe5; --panel: #f4f6f8; --link: #1a5fb4; }
+  --line: #d9dfe5; --panel: #f4f6f8; --link: #1a5fb4; --accent: ACCENT_LIGHT;
+  --tint: color-mix(in srgb, var(--accent) 8%, var(--page)); }
 @media (prefers-color-scheme: dark) { :root { --page: #14191f; --text: #e3e8ed;
-  --soft: #a0acb8; --line: #36414c; --panel: #1f272f; --link: #8abaff; } }
+  --soft: #a0acb8; --line: #36414c; --panel: #1f272f; --link: #8abaff; --accent: ACCENT_DARK; } }
 * { box-sizing: border-box; }
 html { scroll-padding-top: 1rem; }
-body { margin: 0; background: var(--page); color: var(--text);
+body { margin: 0; border-top: .5rem solid var(--accent); background: var(--page); color: var(--text);
   font: 1.0625rem/1.65 system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
 main { max-width: 46rem; margin: 0 auto; padding: 3rem 1.25rem 5rem; overflow-wrap: break-word; }
 h1, h2, h3 { line-height: 1.25; text-wrap: balance; }
-h1 { font-size: 2.1rem; margin: 0 0 .5rem; }
+h1 { font-size: 2.4rem; letter-spacing: -.015em; margin: 0 0 .5rem; }
 h1 + p { color: var(--soft); margin-top: 0; }
-h2 { font-size: 1.5rem; margin: 3rem 0 .75rem; }
+h2 { font-size: 1.5rem; margin: 3.5rem 0 .75rem; }
+h2::before { content: ""; display: block; width: 2.5rem; height: .25rem; margin-bottom: .75rem;
+  border-radius: 2px; background: var(--accent); }
+.tldr { margin: 1.75rem 0; padding: 1.25rem 1.5rem; border-radius: 10px; background: var(--tint);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--page)); }
+.tldr > :first-child { margin: 0 0 .25rem; color: var(--accent); }
+.tldr > p { margin: .25rem 0 1rem; }
+.tldr ul { list-style: none; margin: 0; padding: 0; }
+.tldr li { margin: 0; padding: .7rem 0; border-top: 1px solid color-mix(in srgb, var(--accent) 20%, var(--page)); }
+.tldr li:last-child { padding-bottom: 0; }
+.tldr li > strong:first-child { color: var(--accent); }
 h3 { font-size: 1.15rem; margin: 2rem 0 .5rem; }
 a { color: var(--link); text-underline-offset: .15em; }
 li { margin: .35rem 0; }
@@ -42,7 +65,7 @@ pre code { background: none; padding: 0; }
 table { border-collapse: collapse; width: 100%; font-size: .95rem; line-height: 1.45; }
 th, td { text-align: left; vertical-align: top; padding: .55rem .75rem;
   border-bottom: 1px solid var(--line); overflow-wrap: normal; }
-th { background: var(--panel); }
+th { background: var(--tint); border-bottom: 2px solid var(--accent); }
 figure { margin: 1.75rem 0; }
 img { display: block; width: 100%; height: auto; background: #ffffff;
   border: 1px solid var(--line); border-radius: 8px; }
@@ -50,8 +73,8 @@ figcaption { color: var(--soft); font-size: .95rem; margin-top: .5rem; }
 nav { border: 1px solid var(--line); border-radius: 8px; padding: .75rem 1.25rem; margin: 2rem 0; }
 nav summary { font-weight: 600; cursor: pointer; }
 nav ul { margin: .5rem 0 .25rem; padding-left: 1.25rem; }
-@media print { nav { display: none; } main { max-width: none; padding: 0; }
-  figure, tr, pre { break-inside: avoid; } h2, h3 { break-after: avoid; } }
+@media print { body { border-top: 0; } nav { display: none; } main { max-width: none; padding: 0; }
+  .tldr, figure, tr, pre { break-inside: avoid; } h2, h3 { break-after: avoid; } }
 """
 
 PAGE = """<!DOCTYPE html>
@@ -83,6 +106,15 @@ def build(source):
     body = converter.convert(source.read_text(encoding="utf-8"))
     title = html.unescape(re.sub(r"<.*?>", "", re.search(r"<h1.*?>(.*?)</h1>", body)[1]))
 
+    # The quotation that opens a guide with "TL;DR" is its summary box.
+    body = re.sub(
+        r"<blockquote>\s*(<p><strong>TL;DR</strong></p>.*?)</blockquote>",
+        r'<aside class="tldr">\1</aside>',
+        body,
+        count=1,
+        flags=re.DOTALL,
+    )
+
     # A picture followed by a paragraph in italics is a diagram and its caption.
     body = re.sub(
         r"<p>(<img [^>]*>)</p>\s*<p><em>(.*?)</em></p>",
@@ -99,8 +131,11 @@ def build(source):
     contents = f"<nav><details open><summary>Contents</summary>\n<ul>\n{items}\n</ul></details></nav>\n"
     body = body.replace("<h2 ", contents + "<h2 ", 1)
 
+    light, dark = ACCENTS.get(source.stem, DEFAULT_ACCENT)
+    style = STYLE.replace("ACCENT_LIGHT", light).replace("ACCENT_DARK", dark)
+
     target = source.with_suffix(".html")
-    page = PAGE.format(source=f"guides/{source.name}", title=html.escape(title), style=STYLE, body=body)
+    page = PAGE.format(source=f"guides/{source.name}", title=html.escape(title), style=style, body=body)
     target.write_text(page, encoding="utf-8", newline="\n")
     print(f"guides/{target.name}")
 

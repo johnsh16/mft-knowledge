@@ -1,8 +1,19 @@
 # HTTP: how the RFCs fit together
 
-22 December 2026
+22 December 2026, updated 23 December 2026. About 15 minutes to read.
 
-HTTP is a request and response protocol: a client names a resource and an action, and the server answers with a status code and usually some content. The meaning of those messages is defined once, and three versions of the protocol carry them in different ways. Reading time is about 15 minutes.
+> **TL;DR**
+>
+> HTTP is a request and response protocol: a client names a resource and an action, and the server answers with a status code and usually some content. The meaning of those messages is defined once, and three versions carry them in different ways.
+>
+> - **MFT:** Transfer servers use HTTP for browser uploads, administration pages and APIs. The payoff here is knowing which requests are safe to repeat, whose fault a status code is, and why a script can save an error page as if it were data.
+> - **IBM i:** The integrated web services server can publish programs and [SQL statements as web services](https://www.ibm.com/support/pages/integrated-web-services-articles), so a partner can ask for data instead of waiting for a file.
+> - **Db2:** SQL can make HTTP requests itself, with functions such as [`QSYS2.HTTP_GET` and `HTTP_POST`](https://www.ibm.com/docs/en/ssw_ibm_i_75/sqlp/rbafyhttpoverview.htm). For HTTPS, the server’s certificate must be signed by an authority in the certificate store they use.
+> - **DataPower:** This is a reverse proxy, so [that section](#proxies-the-machines-in-between) describes its place in the network. The system behind it sees DataPower’s address, not the client’s. It can also [run SQL against Db2](https://community.ibm.com/community/user/blogs/monica-peddi/2024/10/02/sql-data-source), with [a separate licence](https://community.ibm.com/community/user/blogs/ashwini-b-o/2024/10/04/tenant-configuration-with-sql-data-source-in-datap). IBM’s pages do not name Db2 for i, so confirm that before planning on it.
+
+![Coming in, a partner calls DataPower over HTTPS, and DataPower passes the request to the web services server on IBM i, which runs a program or SQL. Going out, SQL on IBM i calls QSYS2.HTTP_GET to fetch from any web service over HTTPS.](images/http-ibm-path.png)
+
+*Two ways HTTP meets IBM i and Db2*
 
 ## What HTTP is, and which RFCs define it
 
@@ -82,13 +93,9 @@ Both can carry a file. With `PUT`, the client chooses the final address, and the
 
 Every response has a three-digit code. The first digit gives the class, and a client that does not know a code can fall back on the class.
 
-| Class | Meaning | Who should act |
-| --- | --- | --- |
-| 1xx | In progress | Nobody; wait for the final response |
-| 2xx | Success | Nobody |
-| 3xx | Look elsewhere, or use your copy | The client, usually automatically |
-| 4xx | The request is wrong | The client |
-| 5xx | The server failed | The server’s owner |
+![1xx is in progress and nobody acts yet. 2xx is success and nobody needs to act. 3xx says look elsewhere or use your copy, and the client acts. 4xx is a bad request, for the client to fix. 5xx is a server failure, for the server’s owner.](images/http-status-classes.png)
+
+*The five classes of status code*
 
 The split between 4xx and 5xx tells you whose problem it is. Repeating a 4xx request unchanged rarely helps. A 5xx may clear up by itself.
 

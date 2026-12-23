@@ -1,8 +1,19 @@
 # FTP and SFTP: what is different
 
-22 December 2026
+22 December 2026, updated 23 December 2026. About 15 minutes to read.
 
-FTP and SFTP do the same job and share almost nothing else. FTP uses two connections and sends everything as readable text. SFTP uses one encrypted connection inside SSH. For a new setup, choose SFTP unless the other side can only do FTPS, which is FTP with encryption added. Reading time is about 15 minutes.
+> **TL;DR**
+>
+> FTP and SFTP do the same job and share almost nothing else. FTP uses two connections and sends everything as readable text. SFTP uses one encrypted connection inside SSH. For a new setup, choose SFTP unless the other side can only do FTPS, which is FTP with encryption added.
+>
+> - **MFT:** Moving partners off FTP is regular MFT work. The jobs that break are the ones that relied on something FTP did quietly, and this guide lists them.
+> - **IBM i:** The choice changes your data. [FTPS is part of the base system and can convert EBCDIC; SFTP is a separate product and never converts](https://www.ibm.com/support/pages/ftp-ssl-versus-sftp). A job moved from one to the other can succeed and deliver unreadable text.
+> - **Db2:** Before a switch to SFTP, change the job to [export the table as UTF-8](document-encoding.md#sending-from-ibm-i), and compare one real file.
+> - **DataPower:** It can take SFTP from a partner and [use an FTP server behind it](https://www.ibm.com/support/pages/using-sftp-server-front-side-handler-access-absolute-paths), so the partner can move before the older system does.
+
+![A partner sends by SFTP to DataPower, which has an SFTP handler in front and an FTP connection behind. An older system receives by FTP.](images/ftp-vs-sftp-datapower.png)
+
+*DataPower between two protocols*
 
 ## Three names, two families
 
@@ -218,6 +229,10 @@ SFTP is a little safer here, since the server knows that an upload was unfinishe
 The defence is the same for both: upload under a temporary name, then rename. The last row matters when a job replaces the same file each day. With FTP the rename may simply work. With SFTP version 3 the client must delete the old file first, or use an extension that allows replacing.
 
 ## Which one to use
+
+![If the other side can use SFTP and the job needs no text conversion, use SFTP. If it needs conversion, export as UTF-8 first and then use SFTP. If the other side cannot use SFTP but can use FTPS, use FTPS with both parts encrypted. Otherwise use plain FTP, on your own network only.](images/ftp-vs-sftp-choice.png)
+
+*Choosing a protocol*
 
 - **SFTP** is the sensible default for a new connection between two organisations. It needs one port, is always fully encrypted, and lets scheduled jobs log in with a key.
 - **FTPS** suits a partner whose system has no SFTP support, or a policy that requires certificates from an authority. Require encryption on both connections, and open the passive range.

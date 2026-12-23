@@ -1,8 +1,19 @@
 # Document encoding guide
 
-22 December 2026
+22 December 2026, updated 23 December 2026. About 15 minutes to read.
 
-A text file is only bytes, and an encoding is the rule that says which character each byte means. Nearly every garbled file comes from writing with one rule and reading with another. Use UTF-8 for anything new, and know exactly where a file changes from EBCDIC if an IBM i is involved. Reading time is about 15 minutes.
+> **TL;DR**
+>
+> A text file is only bytes, and an encoding is the rule that says which character each byte means. Nearly every garbled file comes from writing with one rule and reading with another. Use UTF-8 for anything new.
+>
+> - **MFT:** A transfer can succeed and still deliver nonsense, and the MFT team gets the call. This guide lets you name the cause from the look of the damage.
+> - **IBM i:** This is where it matters most. IBM i usually stores text as EBCDIC, and tags it with a number, the CCSID. Know exactly where a file changes from EBCDIC, and do it once.
+> - **Db2:** Every column has its own CCSID, and Db2 converts between them for you. A column tagged 65535 is never converted, and reaches other systems as hexadecimal.
+> - **DataPower:** Do not expect it to convert by itself. One IBM support question describes [an EBCDIC reply that reached DataPower unconverted](https://www.ibm.com/support/pages/node/217081). It can [transform binary data to XML](https://www.ibm.com/support/pages/getting-started-websphere-transformation-extender-design-studio-datapower), but someone has to build that map.
+
+![Best is on IBM i, where every column has a tag and CPYTOIMPF names the target. Second is DataPower, with a transform that must be told the code page and layout. Worst is the receiver, who has only bytes and must guess.](images/encoding-where-convert.png)
+
+*Where to convert a file on its way out*
 
 ## Bytes, characters and encodings
 
@@ -14,12 +25,9 @@ Three terms cover most of the subject:
 
 The word `José` shows why it matters:
 
-| Encoding | Bytes in hex | Length |
-| --- | --- | --- |
-| Windows-1252 | `4A 6F 73 E9` | 4 |
-| UTF-8 | `4A 6F 73 C3 A9` | 5 |
-| UTF-16, big endian | `00 4A 00 6F 00 73 00 E9` | 8 |
-| EBCDIC, code page 37 | `D1 96 A2 51` | 4 |
+![Windows-1252: 4A 6F 73 E9, 4 bytes. UTF-8: 4A 6F 73 C3 A9, 5 bytes. UTF-16 big endian: 00 4A 00 6F 00 73 00 E9, 8 bytes. EBCDIC code page 37: D1 96 A2 51, 4 bytes.](images/encoding-jose-bytes.png)
+
+*The word José in four encodings*
 
 The first two agree on the plain letters and differ only on `é`. That is why encoding faults often hide until the first accented name arrives. EBCDIC shares nothing with the others, so there the whole file looks wrong at once.
 
